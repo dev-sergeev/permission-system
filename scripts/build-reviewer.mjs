@@ -28,7 +28,8 @@ const validatedPackageDefaults = validateConfigFile(PACKAGE_DEFAULTS);
 if (!validatedPackageDefaults.ok) throw new Error("Invalid packaged reviewer config: " + validatedPackageDefaults.issue);
 function mergeConfig(global, project) {
   return { ...mergeBaseConfig({ ...validatedPackageDefaults.config, ...global, autoMode: { ...validatedPackageDefaults.config.autoMode, ...global.autoMode } }, project),
-    provider: project.provider ?? global.provider, model: project.model ?? global.model };
+    provider: project.provider ?? global.provider ?? validatedPackageDefaults.config.provider,
+    model: project.model ?? global.model ?? validatedPackageDefaults.config.model };
 }
 // src/config/store.ts`);
   patch("function originOf(layers, setting) {", `function withSessionModel(config, model) {

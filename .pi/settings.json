@@ -1,0 +1,6 @@
+{
+  "packages": [
+    "npm:permission-system@1.0.5",
+    "npm:@gotgenes/pi-subagents@25.0.5"
+  ]
+}

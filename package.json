@@ -1,6 +1,6 @@
 {
   "name": "permission-system",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Pi data-ops permission gate and automatic review with a session-only manual mode",
   "keywords": ["pi-package", "pi-extension", "permissions"],
   "type": "module",
@@ -17,7 +17,7 @@
     "build": "node scripts/build.mjs",
     "postinstall": "node scripts/install-configs.mjs",
     "prepack": "npm run build",
-    "test": "npm run build && node --test tests/package.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "tree-sitter-bash": "0.25.1",

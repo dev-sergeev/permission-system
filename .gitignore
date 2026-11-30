@@ -1,3 +1,5 @@
 /node_modules/
 /dist/
 /*.tgz
+/.pi/extensions/pi-permission-system/config.json
+/.pi/extensions/pi-permission-auto-review/config.json

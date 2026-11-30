@@ -102,7 +102,7 @@ test('data-ops policy, session review mode and trusted project YOLO', { timeout:
   const writeTo = (target, path) => call(target, 'write', { path, content: 'test' });
   const write = path => writeTo(session, path);
 
-  for (const command of ['hadoop fs -rm /data', 'hdfs dfs -ls / | hadoop fs -rm /data']) {
+  for (const command of ['hadoop fs -rm /data', 'hdfs dfs -ls / | hadoop fs -rm /data', 'hadoop fs -df /data']) {
     const result = await bash(command);
     assert.equal(result?.block, true, command);
     assert.match(result.reason, /hadoop fs/i);

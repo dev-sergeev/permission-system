@@ -1,4 +1,4 @@
-"""Three fresh, paid Pi sessions per selected scenario: python3 tests/live-terra.py [case ...]."""
+"""Historical harness for the old two-package policy; execution is disabled."""
 import json
 import os
 import shutil
@@ -125,6 +125,7 @@ def run(case, work, evidence):
 
 
 if __name__=='__main__':
+    sys.exit('Исторический тест старых пакетов отключён; см. tests/ACCEPTANCE.md для текущей ручной приёмки.')
     selected = tuple(dict.fromkeys(sys.argv[1:])) or CASES
     if set(selected)-set(CASES): sys.exit('Допустимые сценарии: '+', '.join(CASES))
     if not (PKGS/'@mzwing/pi-permission-auto-review/dist/index.js').is_file(): sys.exit('Сначала установите пакеты проекта Pi (см. руководство).')
