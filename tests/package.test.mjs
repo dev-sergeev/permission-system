@@ -339,3 +339,114 @@ test('data-ops policy, session review mode and trusted project YOLO', { timeout:
   await refresh(session);
   assert.equal(await show(session), 'off');
 });
+
+test('init installs confirmed configs in the selected scope', { timeout: 30000 }, async t => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'permission-init-test-')));
+  const previousEnv = {
+    PI_CODING_AGENT_DIR: process.env.PI_CODING_AGENT_DIR,
+    PI_OFFLINE: process.env.PI_OFFLINE,
+    PI_TELEMETRY: process.env.PI_TELEMETRY,
+  };
+  const sessions = [];
+  t.after(async () => {
+    for (const session of sessions) {
+      await session.extensionRunner.emit({ type: 'session_shutdown', reason: 'quit' });
+      session.dispose();
+    }
+    for (const [key, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(root, { recursive: true, force: true });
+  });
+  process.env.PI_OFFLINE = '1';
+  process.env.PI_TELEMETRY = 'off';
+  t.mock.method(globalThis, 'fetch', () => { throw new Error('External network disabled in contract test'); });
+  const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager, initTheme } = await import('@earendil-works/pi-coding-agent');
+  const entry = process.env.PERMISSION_SYSTEM_TEST_ENTRY ?? fileURLToPath(new URL('../index.mjs', import.meta.url));
+  const ids = ['pi-permission-system', 'pi-permission-auto-review'];
+  const cases = [
+    { name: 'picker-project', scope: 'project', choice: 0 },
+    { name: 'picker-global', scope: 'global', choice: 1 },
+    { name: 'flag-project', scope: 'project', flag: '--project', custom: true },
+    { name: 'flag-global', scope: 'global', flag: '--global' },
+    { name: 'cancel-picker', choice: undefined },
+    { name: 'refuse-confirmation', scope: 'project', flag: '--project', confirm: false },
+    { name: 'untrusted', scope: 'global', flag: '--global', trusted: false },
+    { name: 'headless', scope: 'project', flag: '--project', headless: true },
+  ];
+  initTheme('dark');
+  for (const scenario of cases) {
+    const cwd = join(root, scenario.name, 'project');
+    const agentDir = join(root, scenario.name, 'agent');
+    await Promise.all([mkdir(cwd, { recursive: true }), mkdir(agentDir, { recursive: true })]);
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    const config = (scope, id) => join(scope === 'project' ? join(cwd, '.pi') : agentDir, 'extensions', id, 'config.json');
+    const custom = '{ "operator": true }\n';
+    if (scenario.custom) {
+      await mkdir(dirname(config(scenario.scope, ids[0])), { recursive: true });
+      await writeFile(config(scenario.scope, ids[0]), custom);
+    }
+    const settingsManager = SettingsManager.inMemory({}, { projectTrusted: scenario.trusted !== false });
+    const resourceLoader = new DefaultResourceLoader({ cwd, agentDir, settingsManager,
+      noExtensions: true, noSkills: true, noContextFiles: true, noPromptTemplates: true, noThemes: true,
+      additionalExtensionPaths: [entry],
+    });
+    await resourceLoader.reload();
+    const { session, extensionsResult } = await createAgentSession({ cwd, agentDir, settingsManager, resourceLoader,
+      sessionManager: SessionManager.inMemory(cwd) });
+    sessions.push(session);
+    assert.deepEqual(extensionsResult.errors, []);
+    const selections = [];
+    const confirmations = [];
+    const notifications = [];
+    const ui = {
+      theme: session.extensionRunner.createCommandContext().ui.theme,
+      notify: (message, level) => notifications.push({ message, level }),
+      setStatus() {},
+      getToolsExpanded: () => false,
+      select: async (title, options) => {
+        selections.push({ title, options });
+        return scenario.choice === undefined ? undefined : options[scenario.choice];
+      },
+      confirm: async (title, message) => {
+        confirmations.push({ title, message });
+        return scenario.confirm !== false;
+      },
+    };
+    await session.bindExtensions(scenario.headless ? { mode: 'print' } : { mode: 'tui', uiContext: ui });
+    await session.prompt(`/permission-system init${scenario.flag ? ` ${scenario.flag}` : ''}`);
+
+    const allowed = scenario.trusted !== false && !scenario.headless;
+    const selected = allowed && (scenario.flag || scenario.choice !== undefined);
+    const installed = selected && scenario.confirm !== false;
+    assert.equal(selections.length, allowed && !scenario.flag ? 1 : 0, scenario.name);
+    if (selections.length) {
+      assert.match(selections[0].options[0], /project/i);
+      assert.match(selections[0].options[1], /global/i);
+    }
+    assert.equal(confirmations.length, selected ? 1 : 0, scenario.name);
+    if (selected) {
+      const text = `${confirmations[0].title}\n${confirmations[0].message}`;
+      for (const id of ids) assert.ok(text.includes(config(scenario.scope, id)), `${scenario.name}: confirmation names ${id}`);
+    }
+    for (const scope of ['project', 'global']) {
+      for (const id of ids) {
+        const path = config(scope, id);
+        if (installed && scope === scenario.scope) {
+          const expected = scenario.custom && id === ids[0]
+            ? Buffer.from(custom)
+            : await readFile(join(dirname(entry), 'examples', `${id}.config.json`));
+          assert.deepEqual(await readFile(path), expected, `${scenario.name}: ${scope} ${id}`);
+        } else {
+          await assert.rejects(access(path), { code: 'ENOENT' }, `${scenario.name}: no ${scope} ${id}`);
+        }
+      }
+    }
+    if (installed) assert.ok(notifications.some(({ message }) => /\/reload/i.test(message)), scenario.name);
+    if (scenario.custom) {
+      assert.ok(notifications.some(({ message, level }) => level === 'warning' && /custom|skip|keep/i.test(message)),
+        'a preserved custom config is reported as a warning');
+    }
+  }
+});

@@ -133,6 +133,13 @@ function hasProjectYoloMarker(path: string): boolean {
       ["      permissionReviewLog: normalized.permissionReviewLog,\n      yoloMode: normalized.yoloMode,\n    };\n", "      permissionReviewLog: normalized.permissionReviewLog,\n    };\n"],
     ]],
     [join(src, "config/config-modal.ts"), [
+      ["const ON_OFF =", `import { initConfigs } from ${JSON.stringify(join(root, "scripts/init-configs.mjs"))};\nconst ON_OFF =`],
+      ["const COMMAND_ARGUMENTS = [", `const COMMAND_ARGUMENTS = [
+  { value: "init", label: "Initialize configs", description: "Install Gate and Auto Review configs for the project or user" },`],
+      ["[show|path|reset|help]", "[show|path|reset|help|init [--project|--global]]"],
+      ["      if (handleArgs(args, ctx, controller)) {", `      const init = /^init(?:\\s+(--project|--global))?$/i.exec(args.trim());
+      if (init) return initConfigs(ctx, init[1]?.toLowerCase());
+      if (handleArgs(args, ctx, controller)) {`],
       ['"Auto-approve ask-state permission checks, including subagent approval forwarding"', '"Persistently auto-approve all asks in this trusted project, including external paths; skips auto-review. Explicit denies remain."'],
       ['    case "yoloMode":\n      return { ...config, yoloMode: value === "on" };\n', ""],
       ["          current = applySetting(current, id, newValue);\n          controller.config.save(current, ctx);", `          if (id === "yoloMode") {

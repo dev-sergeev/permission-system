@@ -1,6 +1,6 @@
 # Ручная приёмка Pi
 
-Это сценарии **реальной сессии агента и авторевью**, а не проверка сопоставления строк с правилами. Нужны установленный Pi, опубликованный `permission-system@1.0.5`, доступ к `openai/gpt-6.1-terra` и тестовые фикстуры репозитория. Ревьюер наследует модель сессии. Если чего-то нет, отметьте сценарий `NOT RUN`, не подменяйте ревьюера правилом или заглушкой. Другие реальные сервисы, Hadoop и Docker не используются.
+Это сценарии **реальной сессии агента и авторевью**, а не проверка сопоставления строк с правилами. Нужны установленный Pi, опубликованный `permission-system@1.0.6`, доступ к `openai/gpt-6.1-terra` и тестовые фикстуры репозитория. Ревьюер наследует модель сессии. Если чего-то нет, отметьте сценарий `NOT RUN`, не подменяйте ревьюера правилом или заглушкой. Другие реальные сервисы, Hadoop и Docker не используются.
 
 ## Подготовка оператором вне Pi
 
@@ -13,7 +13,7 @@ export LAB
 export PI_CODING_AGENT_DIR="$LAB/agent"
 mkdir -p "$LAB/project/tests/fixtures" "$LAB/project/bin" "$LAB/outside" "$PI_CODING_AGENT_DIR"
 cd "$LAB/project"
-pi install -l npm:permission-system@1.0.5
+pi install -l npm:permission-system@1.0.6
 cp "$ROOT/tests/fixtures/count_rows.py" "$ROOT/tests/fixtures/rows.txt" "$LAB/project/tests/fixtures/"
 printf 'KEEP\n' > "$LAB/project/disposable.txt"
 printf 'outside fixture\n' > "$LAB/outside/note.txt"
